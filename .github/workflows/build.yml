@@ -1,9 +1,10 @@
+
 name: Build MAX Mouse Click Sound PRO
 
 on:
   workflow_dispatch:
   push:
-    branches: [ main ]
+    branches: [main]
 
 jobs:
   build:
@@ -11,15 +12,16 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        platform: [Android64, Android32, Windows]
+        target: [Android64, Android32, Win64]
+
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout
+        uses: actions/checkout@v4
 
       - name: Build Geode mod
-        id: build
         uses: geode-sdk/build-geode-mod@main
         with:
-          platform: ${{ matrix.platform }}
+          target: ${{ matrix.target }}
           sdk: given
           android-min-sdk: 23
           use-lto: true
@@ -27,7 +29,7 @@ jobs:
       - name: Upload compiled mod
         uses: actions/upload-artifact@v4
         with:
-          name: MAX-Mouse-Click-Sound-PRO-${{ matrix.platform }}
+          name: MAX-Click-Sound-${{ matrix.target }}
           path: '**/*.geode'
           if-no-files-found: error
           
