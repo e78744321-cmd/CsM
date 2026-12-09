@@ -1,0 +1,33 @@
+name: Build MAX Mouse Click Sound PRO
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [Android64, Android32, Windows]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build Geode mod
+        id: build
+        uses: geode-sdk/build-geode-mod@main
+        with:
+          platform: ${{ matrix.platform }}
+          sdk: given
+          android-min-sdk: 23
+          use-lto: true
+
+      - name: Upload compiled mod
+        uses: actions/upload-artifact@v4
+        with:
+          name: MAX-Mouse-Click-Sound-PRO-${{ matrix.platform }}
+          path: '**/*.geode'
+          if-no-files-found: error
+          
