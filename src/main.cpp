@@ -23,6 +23,14 @@ namespace {
         held = down;
         playClickSound(down);
     }
+
+    bool isJumpHeld(PlayerObject* player) {
+        if (!player) {
+            return false;
+        }
+        auto it = player->m_holdingButtons.find(static_cast<int>(PlayerButton::Jump));
+        return it != player->m_holdingButtons.end() && it->second;
+    }
 }
 
 class $modify(MAXMouseClickSoundLayer, GJBaseGameLayer) {
@@ -46,19 +54,19 @@ class $modify(MAXMouseClickSoundLayer, GJBaseGameLayer) {
         syncHoldState(down, held);
     }
 
-    void processCommands(float dt) {
-        GJBaseGameLayer::processCommands(dt);
+    void processCommands(float dt, bool isHalfTick, bool isLastTick) {
+        GJBaseGameLayer::processCommands(dt, isHalfTick, isLastTick);
 
         if (!PlayLayer::get()) {
             return;
         }
 
         if (m_player1) {
-            syncHoldState(m_player1->m_isHolding, m_fields->p1Held);
+            syncHoldState(isJumpHeld(m_player1), m_fields->p1Held);
         }
 
         if (m_gameState.m_isDualMode && m_player2) {
-            syncHoldState(m_player2->m_isHolding, m_fields->p2Held);
+            syncHoldState(isJumpHeld(m_player2), m_fields->p2Held);
         } else {
             m_fields->p2Held = false;
         }
