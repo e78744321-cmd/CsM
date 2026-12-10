@@ -1,7 +1,29 @@
 #include <Geode/Geode.hpp>
 #include <Geode/modify/GJBaseGameLayer.hpp>
+#include <Geode/modify/PlayerObject.hpp>
 
 using namespace geode::prelude;
+
+namespace {
+    void playClickSound(bool down) {
+        auto* mod = Mod::get();
+        if (!mod->getSettingValue<bool>("enabled")) {
+            return;
+        }
+
+        if (down || mod->getSettingValue<bool>("sound-on-release")) {
+            FMODAudioEngine::sharedEngine()->playEffect("mouse-click.wav"_spr);
+        }
+    }
+
+    void syncHoldState(bool down, bool& held) {
+        if (down == held) {
+            return;
+        }
+        held = down;
+        playClickSound(down);
+    }
+}
 
 class $modify(MAXMouseClickSoundLayer, GJBaseGameLayer) {
     struct Fields {
@@ -20,19 +42,77 @@ class $modify(MAXMouseClickSoundLayer, GJBaseGameLayer) {
             return;
         }
 
-        auto* mod = Mod::get();
-        if (!mod->getSettingValue<bool>("enabled")) {
-            return;
-        }
-
         bool& held = isPlayer1 ? m_fields->p1Held : m_fields->p2Held;
-        if (down == held) {
+        syncHoldState(down, held);
+    }
+
+    void processCommands(float dt) {
+        GJBaseGameLayer::processCommands(dt);
+
+        if (!PlayLayer::get()) {
             return;
         }
-        held = down;
 
-        if (down || mod->getSettingValue<bool>("sound-on-release")) {
-            FMODAudioEngine::sharedEngine()->playEffect("mouse-click.wav"_spr);
+        if (m_player1) {
+            syncHoldState(m_player1->m_isHolding, m_fields->p1Held);
         }
+
+        if (m_gameState.m_isDualMode && m_player2) {
+            syncHoldState(m_player2->m_isHolding, m_fields->p2Held);
+        } else {
+            m_fields->p2Held = false;
+        }
+    }
+
+    void resetLevelVariables() {
+        GJBaseGameLayer::resetLevelVariables();
+        m_fields->p1Held = false;
+        m_fields->p2Held = false;
+    }
+};
+
+class $modify(MAXMouseClickSoundPlayer, PlayerObject) {
+    bool pushButton(PlayerButton button) {
+        bool result = PlayerObject::pushButton(button);
+
+        if (button != PlayerButton::Jump) {
+            return result;
+        }
+
+        auto* pl = PlayLayer::get();
+        if (!pl) {
+            return result;
+        }
+
+        auto* layer = static_cast<MAXMouseClickSoundLayer*>(static_cast<GJBaseGameLayer*>(pl));
+        if (this == pl->m_player1) {
+            syncHoldState(true, layer->m_fields->p1Held);
+        } else if (pl->m_gameState.m_isDualMode && this == pl->m_player2) {
+            syncHoldState(true, layer->m_fields->p2Held);
+        }
+
+        return result;
+    }
+
+    bool releaseButton(PlayerButton button) {
+        bool result = PlayerObject::releaseButton(button);
+
+        if (button != PlayerButton::Jump) {
+            return result;
+        }
+
+        auto* pl = PlayLayer::get();
+        if (!pl) {
+            return result;
+        }
+
+        auto* layer = static_cast<MAXMouseClickSoundLayer*>(static_cast<GJBaseGameLayer*>(pl));
+        if (this == pl->m_player1) {
+            syncHoldState(false, layer->m_fields->p1Held);
+        } else if (pl->m_gameState.m_isDualMode && this == pl->m_player2) {
+            syncHoldState(false, layer->m_fields->p2Held);
+        }
+
+        return result;
     }
 };
